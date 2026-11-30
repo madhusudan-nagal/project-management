@@ -1,27 +1,28 @@
-import Cards from "../components/Cards";
-import PieChart from "../components/PieChart";
-import BarChart from "../components/BarChart";
-
-// import { useSelector } from "react-redux";
-// import { selectProjects } from "../store/projectSlice";
-
-import {
-  IoFolderSharp,
-  IoClipboardSharp,
-  IoTime,
-  IoCheckmarkCircle,
-  IoPieChart,
-  IoWarning,
-} from "react-icons/io5";
-import { getData } from "../utils/api";
 import { useState, useEffect } from "react";
+import {
+  IoFolder,
+  IoClipboard,
+  IoCheckmarkCircle,
+  IoTime,
+  IoPlay,
+  IoWarning,
+  IoBarChart,
+  IoPieChart,
+  IoFlash,
+  IoAdd,
+} from "react-icons/io5";
+import StatCard from "../components/StatCard";
+import Panel, { ViewAll } from "../components/Panel";
+import DoughnutChart from "../components/charts/DoughnutChart";
+import BarChart from "../components/charts/BarChart";
+import { dueLabel, timeAgo, todayString } from "../utils/dataHelpers";
+import { getData } from "../utils/api";
 
-// date format ----  changes "2026-11-20" into "20 Nov
-const formatDate = (date) =>
-  new Date(date).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-  });
+// badge colours for due dates
+const BADGE_TONES = {
+  danger: "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-300",
+  muted: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+};
 
 export default function DashboardPage() {
   const [tasks, setTasks] = useState([]);
@@ -32,177 +33,222 @@ export default function DashboardPage() {
     getData("projects").then(setProjects);
   }, []);
 
-  console.log(projects);
+  const today = todayString();
 
-  //projects
-  const totalProjects = projects.length;
-  const completedProjects = projects.filter(
-    (p) => p.status === "Completed",
-  ).length;
-  const inProgressProjects = projects.filter(
-    (p) => p.status === "In Progress",
-  ).length;
-
-  //task
+  // ---------- Counts ----------
   const totalTasks = tasks.length;
-  const completedTasks = tasks.filter((t) => t.status === "Completed").length;
-  const inProgressTasks = tasks.filter(
-    (t) => t.status === "In Progress",
-  ).length;
-  const plannedTasks = tasks.filter((t) => t.status === "Planned").length;
+  const completed = tasks.filter((t) => t.status === "Completed").length;
+  const inProgress = tasks.filter((t) => t.status === "In Progress").length;
 
   const pendingTasks = tasks
     .filter((t) => t.status !== "Completed")
     .sort((a, b) => (a.dueDate || "").localeCompare(b.dueDate || ""));
-  const nextDue = pendingTasks[0];
 
-  const projectNames = projects.map((p) => p.name);
+  const overdue = pendingTasks.filter(
+    (t) => t.dueDate && t.dueDate < today,
+  ).length;
 
-  // progress for each project = % of its tasks that are completed
-  const projectProgress = projects.map((project) => {
-    const projectTasks = tasks.filter(
-      (t) => String(t.projectId) === String(project.id),
-    );
+  const overallPercent =
+    totalTasks === 0 ? 0 : Math.round((completed / totalTasks) * 100);
 
-    if (projectTasks.length === 0) return 0; // no tasks yet → 0%
-
-    const completed = projectTasks.filter(
-      (t) => t.status === "Completed",
-    ).length;
-
-    return Math.round((completed / projectTasks.length) * 100);
+  // ---------- Project-wise progress ----------
+  const projectStats = projects.map((project) => {
+    const own = tasks.filter((t) => String(t.projectId) === String(project.id));
+    const done = own.filter((t) => t.status === "Completed").length;
+    return {
+      id: project.id,
+      name: project.name,
+      progress: own.length === 0 ? 0 : Math.round((done / own.length) * 100),
+    };
   });
 
-  // const project = useSelector(selectProjects);
-  // console.log("Projects from Redux:", projects);
+  // ---------- TEMP until login: soonest pending tasks stand in for "My Tasks" ----------
+  const myTasks = pendingTasks.slice(0, 5);
 
-  // console.log("projectProgress", projectProgress);
+  // ---------- TEMP until the activity slice: latest created items ----------
+  const recentActivities = [
+    ...tasks.map((t) => ({
+      id: t.id,
+      text: `Task "${t.title}" created`,
+      date: t.createdAt,
+      kind: "task",
+    })),
+    ...projects.map((p) => ({
+      id: p.id,
+      text: `New project "${p.name}" created`,
+      date: p.createdAt,
+      kind: "project",
+    })),
+  ]
+    .filter((a) => a.date)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 6);
 
   return (
-    <div className="w-full min-h-screen p-4 md:p-6">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 w-full">
-        <Cards
-          title="Projects"
-          icon={<IoFolderSharp />}
-          description={`${inProgressProjects} in progress · ${completedProjects} completed`}
-          className="h-full lg:col-span-3 bg-linear-to-r from-blue-600 to-blue-400 text-white"
-        >
-          <p className="text-3xl font-bold">{totalProjects}</p>
-        </Cards>
-
-        <Cards
-          title="Tasks"
-          icon={<IoClipboardSharp />}
-          description="Total across all projects"
-          className="h-full lg:col-span-3 bg-linear-to-r from-indigo-600 to-indigo-400 text-white"
-        >
-          <p className="text-3xl font-bold">{totalTasks}</p>
-        </Cards>
-
-        <Cards
-          title="Completed"
+    <div className="flex flex-col gap-4 lg:h-full lg:min-h-0">
+      {/* ---------- Row 1: stat cards ---------- */}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 shrink-0">
+        <StatCard
+          label="Total Projects"
+          value={projects.length}
+          icon={<IoFolder />}
+          tone="blue"
+          to="/projects"
+        />
+        <StatCard
+          label="Total Tasks"
+          value={totalTasks}
+          icon={<IoClipboard />}
+          tone="indigo"
+          to="/tasks"
+        />
+        <StatCard
+          label="Completed"
+          value={completed}
           icon={<IoCheckmarkCircle />}
-          description="Finished tasks"
-          className="h-full lg:col-span-3 bg-linear-to-r from-emerald-600 to-emerald-400 text-white"
-        >
-          <p className="text-3xl font-bold">{completedTasks}</p>
-        </Cards>
-
-        <Cards
-          title="Overall"
-          icon={<IoPieChart />}
-          description="Completion rate"
-          className="h-full lg:col-span-3 bg-linear-to-r from-violet-600 to-purple-400 text-white"
-        >
-          <p className="text-3xl font-bold">{}%</p>
-        </Cards>
-
-        {/* ================= ROW 2: Status Stat Cards ================= */}
-        <Cards
-          title="To Do"
-          icon=""
-          description="Not started yet"
-          className="h-full lg:col-span-3 bg-linear-to-r from-sky-600 to-cyan-400 text-white"
-        >
-          <p className="text-3xl font-bold">{plannedTasks}</p>
-        </Cards>
-
-        <Cards
-          title="In Prog."
-          icon=""
-          description="Currently active"
-          className="h-full lg:col-span-3 bg-linear-to-r from-amber-500 to-yellow-400 text-white"
-        >
-          <p className="text-3xl font-bold">{inProgressTasks}</p>
-        </Cards>
-
-        <Cards
-          title="Pending"
+          tone="green"
+        />
+        <StatCard
+          label="Pending"
+          value={pendingTasks.length}
           icon={<IoTime />}
-          description={
-            nextDue
-              ? `Next: ${nextDue.title} · ${formatDate(nextDue.dueDate)}`
-              : "Awaiting completion"
-          }
-          className="h-full lg:col-span-3 bg-linear-to-r from-orange-500 to-amber-400 text-white"
-        >
-          <p className="text-3xl font-bold">{pendingTasks.length}</p>
-        </Cards>
-
-        <Cards
-          title="Overdue"
+          tone="amber"
+        />
+        <StatCard
+          label="In Progress"
+          value={inProgress}
+          icon={<IoPlay />}
+          tone="orange"
+        />
+        <StatCard
+          label="Overdue"
+          value={overdue}
           icon={<IoWarning />}
-          description="Past due date"
-          className="h-full lg:col-span-3 bg-linear-to-r from-rose-600 to-red-400 text-white"
-        >
-          <p className="text-3xl font-bold flex items-center gap-2">
-            {} <span className="text-2xl">⚠️</span>
-          </p>
-        </Cards>
+          tone="red"
+        />
+      </div>
 
-        {/* ================= ROW 3: Charts ================= */}
-        {/* Mobile & Tablet: Full width stacked | Desktop & 80% Zoom: 7 / 5 split */}
-        <Cards
-          title="Project-wise progress"
-          className="min-w-0 h-full sm:col-span-2 lg:col-span-7 bg-white min-h-75 "
+      {/* ---------- Rows 2–3: 3 columns × 2 equal rows ---------- */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 lg:grid-rows-2 gap-4 lg:flex-1 lg:min-h-0">
+        {/* Project-wise progress (2 columns wide) */}
+        <Panel
+          title="Project-wise Progress"
+          icon={<IoBarChart className="text-blue-600" />}
+          action={<ViewAll to="/projects" />}
+          className="lg:col-span-2"
         >
-          <div className="w-full h-full min-w-0">
-            <BarChart
-              labels={projectNames}
-              values={projectProgress}
-              colors={["#facc15", "#4ade80", "#60a5fa"]}
-            />
+          {projectStats.length === 0 ? (
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              No projects yet
+            </p>
+          ) : (
+            <div className="h-56 lg:h-auto lg:flex-1 lg:min-h-0">
+              <BarChart
+                labels={projectStats.map((p) => p.name)}
+                values={projectStats.map((p) => p.progress)}
+                max={100}
+              />
+            </div>
+          )}
+        </Panel>
+
+        {/* Overall task completion */}
+        <Panel
+          title="Overall Task Completion"
+          icon={<IoPieChart className="text-blue-600" />}
+        >
+          <div className="flex-1 min-h-0 flex items-center justify-center gap-6">
+            <div className="h-36 w-36 shrink-0">
+              <DoughnutChart
+                labels={["Completed", "Remaining"]}
+                values={[completed, totalTasks - completed]}
+                colors={["#22c55e", "#e2e8f0"]}
+                centerText={`${overallPercent}%`}
+                showLegend={false}
+              />
+            </div>
+            <ul className="space-y-3 text-sm">
+              <li className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-green-500" />
+                Completed{" "}
+                <span className="ml-auto pl-6 font-semibold">{completed}</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-600" />
+                Remaining{" "}
+                <span className="ml-auto pl-6 font-semibold">
+                  {totalTasks - completed}
+                </span>
+              </li>
+            </ul>
           </div>
-        </Cards>
+        </Panel>
 
-        <Cards
-          title="Task status"
-          className="min-w-0 h-full sm:col-span-2 lg:col-span-5 bg-white min-h-75"
+        {/* Recent activities (2 columns wide) */}
+        <Panel
+          title="Recent Activities"
+          icon={<IoFlash className="text-blue-600" />}
+          className="lg:col-span-2"
         >
-          <div className="w-full h-full min-w-0">
-            <PieChart
-              labels={["Completed", "In Progress", "Planned"]}
-              values={[completedTasks, inProgressTasks, plannedTasks]}
-              colors={["#65ae95", "#ffc163", "#60a5fa"]}
-            />
-          </div>
-        </Cards>
+          {recentActivities.length === 0 ? (
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              No recent activity
+            </p>
+          ) : (
+            <ul className="flex-1 min-h-0 overflow-auto space-y-3 pr-1">
+              {recentActivities.map((a) => (
+                <li key={a.id} className="flex items-center gap-3 text-sm">
+                  <span
+                    className={`grid place-items-center h-7 w-7 shrink-0 rounded-full ${
+                      a.kind === "project"
+                        ? "bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300"
+                        : "bg-green-100 text-green-600 dark:bg-green-500/15 dark:text-green-300"
+                    }`}
+                  >
+                    {a.kind === "project" ? <IoAdd /> : <IoCheckmarkCircle />}
+                  </span>
+                  <span className="flex-1 truncate">{a.text}</span>
+                  <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
+                    {timeAgo(a.date)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
 
-        {/* ================= ROW 4: Lists ================= */}
-        <Cards
-          title="My tasks"
-          description="Assigned to me"
-          className="min-w-0 h-full sm:col-span-2 lg:col-span-7 bg-white"
+        {/* My tasks */}
+        <Panel
+          title="My Tasks"
+          icon={<IoCheckmarkCircle className="text-green-600" />}
+          action={<ViewAll to="/tasks" />}
         >
-          {/* Assigned tasks list */}
-        </Cards>
-
-        <Cards
-          title="Recent activity"
-          className="min-w-0 h-full sm:col-span-2 lg:col-span-5 bg-white"
-        >
-          {/* Activity feed */}
-        </Cards>
+          {myTasks.length === 0 ? (
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              No tasks assigned 🎉
+            </p>
+          ) : (
+            <ul className="flex-1 min-h-0 overflow-auto divide-y divide-slate-200 dark:divide-slate-800">
+              {myTasks.map((task) => {
+                const due = dueLabel(task.dueDate);
+                return (
+                  <li
+                    key={task.id}
+                    className="flex items-center gap-3 py-2.5 text-sm"
+                  >
+                    <span className="h-5 w-5 shrink-0 rounded-full border-2 border-slate-300 dark:border-slate-600" />
+                    <span className="flex-1 truncate">{task.title}</span>
+                    <span
+                      className={`shrink-0 px-2 py-0.5 rounded-md text-xs ${BADGE_TONES[due.tone]}`}
+                    >
+                      {due.text}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Panel>
       </div>
     </div>
   );

@@ -8,9 +8,9 @@ export default function SearchBar({ value, onChange }) {
         value={value}
         onChange={onChange}
         placeholder="Search..."
-        className="w-full h-10 pl-4 pr-10 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring focus:border-blue-300"
+        className="w-full h-10 pl-4 pr-10 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
-      <IoSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-lg text-gray-500 pointer-events-none" />
+      <IoSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-lg text-slate-400 pointer-events-none" />
     </div>
   );
 }

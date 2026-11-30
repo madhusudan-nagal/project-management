@@ -9,8 +9,9 @@ export default function Button({ iconType, label, onClick }) {
 
   return (
     <button
-      className={`flex flex-row gap-2 text-[0.600rem] items-center rounded-xl px-2 bg-linear-to-r bg-blue-500 text-white hover:from-blue hover:to-blue-600 hover:-translate-y-0.5 hover:shadow-lg active:scale-95 p-2 `}
+      type="button"
       onClick={onClick}
+      className="flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium whitespace-nowrap bg-blue-600 text-white transition-all hover:bg-blue-700 hover:shadow-lg active:scale-95"
     >
       {icons[iconType]}
       {label}

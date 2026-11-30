@@ -33,7 +33,7 @@ export default function PieChart({ labels, values, colors }) {
   };
 
   return (
-    <div className="relative h-60">
+    <div className="relative h-full">
       <Pie data={data} options={options} />
     </div>
   );

@@ -1,4 +1,4 @@
-import projectsData from "../data/projects.json";
+import projectsData from "../Data/projects.json";
 import { loadData } from "./storage";
 import { mockRequest, createId, today } from "./mockAPI";
 import { STORAGE_KEYS } from "../utils/constants";

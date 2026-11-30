@@ -1,35 +1,34 @@
 import Button from "../components/Button";
 import SearchBar from "../components/SearchBar";
 import Table from "../components/Table";
-import TaskForm from "../components/TaskForm";
-import DataCards from "../components/DataCard";
-import {
-  IoGridOutline,
-  IoListOutline,
-  // IoClipboardSharp,
-} from "react-icons/io5";
+import TaskForm from "../components/form/TaskForm";
+import TaskCard from "../components/TaskCard";
 import DeletePopup from "../components/DeletePopup";
-import {
-  statusStyle,
-  priorityStyle,
-  STATUS,
-  PRIORITY,
-} from "../utils/badgeStyles";
-
+import { statusStyle, priorityStyle, PRIORITY } from "../utils/badgeStyles";
+import { TASK_STATUS } from "../utils/constants";
+import { IoGridOutline, IoListOutline } from "react-icons/io5";
 import { getData, sendData } from "../utils/api";
 import { useState, useEffect } from "react";
 
+// style for the Cards / Table switch buttons
+const switchBtn = (active) =>
+  `flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm ${
+    active
+      ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+      : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+  }`;
+
 export default function TasksPage() {
+  // ----- state (all hooks inside the component) -----
   const [tasks, setTasks] = useState([]);
   const [projects, setProjects] = useState([]);
   const [search, setSearch] = useState("");
   const [view, setView] = useState("cards");
-
   const [showForm, setShowForm] = useState(false);
   const [editTask, setEditTask] = useState(null);
   const [deleteTask, setDeleteTask] = useState(null);
 
-  // READ
+  // ----- READ: tasks + projects (projects are needed for names and the dropdown) -----
   const loadData = () => {
     getData("tasks").then(setTasks);
     getData("projects").then(setProjects);
@@ -39,19 +38,22 @@ export default function TasksPage() {
     loadData();
   }, []);
 
-  // open the form for adding
+  const getProjectName = (id) =>
+    projects.find((p) => String(p.id) === String(id))?.name ||
+    "Unknown project";
+
+  // ----- open the form -----
   const openAdd = () => {
     setEditTask(null);
     setShowForm(true);
   };
 
-  // open the form for editing
   const openEdit = (task) => {
     setEditTask(task);
     setShowForm(true);
   };
 
-  // CREATE + UPDATE
+  // ----- CREATE + UPDATE -----
   const handleSave = async (values) => {
     if (editTask) {
       await sendData(`tasks/${editTask.id}`, "PATCH", values);
@@ -62,53 +64,47 @@ export default function TasksPage() {
     loadData();
   };
 
-  // DELETE
-  const handlingDelete = async () => {
+  // ----- DELETE -----
+  const handleDelete = async () => {
     await sendData(`tasks/${deleteTask.id}`, "DELETE");
     setDeleteTask(null);
     loadData();
   };
 
-  const getProjectName = (id) =>
-    projects.find((p) => String(p.id) === String(id))?.name || "Unknown";
+  // search by title, and add the project name for display (it is never saved)
+  const filteredTasks = tasks
+    .filter((t) => t.title.toLowerCase().includes(search.toLowerCase()))
+    .map((t) => ({ ...t, projectName: getProjectName(t.projectId) }));
 
   const columns = [
-    { key: "title", title: "Task" },
-    {
-      key: "projectId",
-      title: "Project",
-      render: (row) => getProjectName(row.projectId),
-    },
-    { key: "dueDate", title: "Due date" },
+    { key: "title", title: "Task", width: "22%" },
+    { key: "projectName", title: "Project", width: "18%" },
+    { key: "dueDate", title: "Due date", width: "14%" },
+    { key: "assignee", title: "Assignee", width: "14%" },
     {
       key: "status",
       title: "Status",
+      width: "16%",
       className: statusStyle,
-      filterOptions: STATUS,
+      filterOptions: TASK_STATUS,
     },
     {
       key: "priority",
       title: "Priority",
+      width: "12%",
       className: priorityStyle,
       filterOptions: PRIORITY,
     },
   ];
 
-  const filteredTasks = tasks.filter((t) =>
-    t.title.toLowerCase().includes(search.toLowerCase()),
-  );
-
-  const switchBtn = (active) =>
-    `flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm ${
-      active ? "bg-gray-900 text-white" : "text-gray-600 hover:bg-gray-100"
-    }`;
-
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
+      {/* ----- Toolbar: search + view switch + add ----- */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchBar value={search} onChange={(e) => setSearch(e.target.value)} />
-        <div className="flex gap-2 items-center justify-between sm:justify-end">
-          <div className="flex gap-1 p-1 border border-gray-300 rounded-xl">
+
+        <div className="flex items-center justify-between gap-2 sm:justify-end">
+          <div className="flex gap-1 p-1 rounded-xl border border-slate-300 dark:border-slate-700">
             <button
               type="button"
               onClick={() => setView("cards")}
@@ -124,33 +120,28 @@ export default function TasksPage() {
               <IoListOutline /> <span className="hidden sm:inline">Table</span>
             </button>
           </div>
-          <Button
-            iconType="add"
-            className="p-6"
-            label="Add Task"
-            onClick={openAdd}
-          />
+
+          <Button iconType="add" label="Add Task" onClick={openAdd} />
         </div>
       </div>
 
-      {/* Cards OR Table */}
-      {view === "cards" ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* ----- Cards OR Table ----- */}
+      {filteredTasks.length === 0 ? (
+        <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+          {search
+            ? "No tasks match your search"
+            : "No tasks yet. Add your first task!"}
+        </p>
+      ) : view === "cards" ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {filteredTasks.map((task) => (
-            <DataCards
+            <TaskCard
               key={task.id}
-              title={task.title}
-              description={getProjectName(task.projectId)}
+              task={task}
+              projectName={task.projectName}
               onEdit={() => openEdit(task)}
               onDelete={() => setDeleteTask(task)}
-            >
-              <div className="flex justify-between gap-2 text-xs text-gray-500">
-                <span>
-                  {task.status} · {task.priority}
-                </span>
-                <span>Due {task.dueDate}</span>
-              </div>
-            </DataCards>
+            />
           ))}
         </div>
       ) : (
@@ -162,6 +153,7 @@ export default function TasksPage() {
         />
       )}
 
+      {/* ----- Popups ----- */}
       {showForm && (
         <TaskForm
           task={editTask}
@@ -174,7 +166,7 @@ export default function TasksPage() {
       {deleteTask && (
         <DeletePopup
           name={deleteTask.title}
-          onConfirm={handlingDelete}
+          onConfirm={handleDelete}
           onClose={() => setDeleteTask(null)}
         />
       )}

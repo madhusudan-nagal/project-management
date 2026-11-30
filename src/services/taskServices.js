@@ -1,4 +1,4 @@
-import tasksData from "../data/tasks.json";
+import tasksData from "../Data/tasks.json";
 import { loadData } from "./storage";
 import { mockRequest, createId, today } from "./mockAPI";
 import { STORAGE_KEYS } from "../utils/constants";
@@ -19,3 +19,4 @@ export function updateTask(task) {
 export function deleteTask(id) {
   return mockRequest(id, { canFail: true });
 }
+    

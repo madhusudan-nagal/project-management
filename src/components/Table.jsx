@@ -3,8 +3,9 @@ import { IoPencil, IoTrash } from "react-icons/io5";
 import { Tooltip } from "react-tooltip";
 
 const headerCss =
-  "sticky top-0 z-10 px-4 py-2 text-left text-xs text-gray-700 bg-gray-200 font-semibold";
-const cellCss = "text-xs px-4 py-4 border-b border-gray-300 truncate";
+  "sticky top-0 z-10 px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800";
+const cellCss =
+  "text-sm px-4 py-3 border-b border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 truncate";
 
 export default function Table({ data, columns, onEdit, onDelete }) {
   // selected filter for each column, e.g. { status: "Completed" }
@@ -25,8 +26,8 @@ export default function Table({ data, columns, onEdit, onDelete }) {
 
   return (
     <>
-      <div className="max-h-112.5 overflow-auto mt-4 rounded-2xl border border-gray-300 shadow-md">
-        <table className="w-full min-w-180 table-fixed text-left text-gray-700">
+      <div className="max-h-112.5 overflow-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+        <table className="w-full min-w-180 table-fixed text-left">
           {/* ---------- Header: column titles and filters ---------- */}
           <thead>
             <tr>
@@ -40,7 +41,7 @@ export default function Table({ data, columns, onEdit, onDelete }) {
                     <select
                       value={filters[column.key] || ""}
                       onChange={(e) => handleFilter(column.key, e.target.value)}
-                      className="bg-transparent text-xs font-semibold cursor-pointer focus:outline-none"
+                      className="bg-transparent text-xs font-semibold cursor-pointer focus:outline-none dark:[color-scheme:dark]"
                     >
                       <option value="">{column.title}: All</option>
                       {column.filterOptions.map((opt) => (
@@ -64,7 +65,7 @@ export default function Table({ data, columns, onEdit, onDelete }) {
               <tr>
                 <td
                   colSpan={columns.length + 1}
-                  className="py-6 text-center text-xs text-gray-400"
+                  className="py-6 text-center text-sm text-slate-400"
                 >
                   No results found
                 </td>
@@ -104,10 +105,10 @@ export default function Table({ data, columns, onEdit, onDelete }) {
                 {/* action cell: one per row */}
                 <td className={cellCss}>
                   <div className="flex gap-3">
-                    <button onClick={() => onEdit(row)}>
+                    <button type="button" onClick={() => onEdit(row)} aria-label="Edit">
                       <IoPencil className="text-lg text-blue-500 hover:text-blue-700" />
                     </button>
-                    <button onClick={() => onDelete(row)}>
+                    <button type="button" onClick={() => onDelete(row)} aria-label="Delete">
                       <IoTrash className="text-lg text-red-500 hover:text-red-700" />
                     </button>
                   </div>
