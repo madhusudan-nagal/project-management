@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { AuthContext } from "./authContext";
 import * as authService from "../services/authService";
-import team from "../Data/team.json";
+import teamData from "../Data/team.json";
+import { fetchTeam, selectTeam } from "../store/teamSlice";
 import { STORAGE_KEYS } from "../utils/constants";
 
 // read the saved session safely
@@ -14,12 +16,20 @@ function getSavedSession() {
 }
 
 export default function AuthProvider({ children }) {
+  const dispatch = useDispatch();
+  const team = useSelector(selectTeam);
   const [session, setSession] = useState(getSavedSession);
 
-  // the logged-in person's profile (name, role, avatar)
-  // TEMP: read from team.json; later this comes from Redux (teamSlice)
+  // load the team so the profile is the latest one (e.g. after editing it in Settings)
+  useEffect(() => {
+    if (session) dispatch(fetchTeam());
+  }, [session, dispatch]);
+
+  // the logged-in person's profile: from Redux once loaded, from team.json until then
   const user = session
-    ? team.find((m) => m.id === session.userId) || null
+    ? team.find((m) => m.id === session.userId) ||
+      teamData.find((m) => m.id === session.userId) ||
+      null
     : null;
 
   const login = async (email, password) => {

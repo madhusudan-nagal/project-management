@@ -12,7 +12,7 @@
     "name": "Priya Patel",
     "email": "priya@pm.com",
     "role": "Frontend Developer",
-    "avatar": "https://i.pravatar.cc/150?u=U002",
+    "avatar": "",
     "status": "Active"
   },
   {
@@ -20,7 +20,7 @@
     "name": "Rahul Verma",
     "email": "rahul@pm.com",
     "role": "Backend Developer",
-    "avatar": "https://i.pravatar.cc/150?u=U003",
+    "avatar": "",
     "status": "Active"
   },
   {
@@ -28,7 +28,7 @@
     "name": "Sneha Iyer",
     "email": "sneha@pm.com",
     "role": "UI/UX Designer",
-    "avatar": "https://i.pravatar.cc/150?u=U004",
+    "avatar": "",
     "status": "Active"
   },
   {
@@ -36,7 +36,7 @@
     "name": "Daniel Brooks",
     "email": "daniel@pm.com",
     "role": "QA Engineer",
-    "avatar": "https://i.pravatar.cc/150?u=U005",
+    "avatar": "",
     "status": "Inactive"
   }
 ]

@@ -15,4 +15,6 @@ export const PRIORITY_TEXT = {
 export const STATUS_TINT = {
   Completed: "bg-green-50 dark:bg-green-500/10",
   "In Progress": "bg-blue-50 dark:bg-blue-500/10",
+  Active: "bg-blue-50 dark:bg-blue-500/10",
+  "On Hold": "bg-amber-50 dark:bg-amber-500/10",
 };

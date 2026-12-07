@@ -1,32 +1,65 @@
 import {
   IoBarChart,
+  IoBarChartOutline,
   IoFolder,
+  IoFolderOutline,
   IoFileTrayFull,
+  IoFileTrayFullOutline,
+  IoPeople,
+  IoPeopleOutline,
+  IoSettings,
+  IoSettingsOutline,
   IoLayers,
   IoMoon,
   IoSunny,
+  IoLogOutOutline,
 } from "react-icons/io5";
-import { NavLink, Outlet } from "react-router";
+import { Link, NavLink, Outlet } from "react-router";
+import Avatar from "../components/Avatar";
 import { useTheme } from "../hooks/useTheme";
-import { surface, raised, textMain, textMuted } from "../utils/styles";
-import { IoLogOutOutline } from "react-icons/io5";
+import { surface, raised, textMain } from "../utils/styles";
+
 import { useAuth } from "../hooks/useAuth";
 
 const links = [
-  { to: "/", label: "Dashboard", icon: <IoBarChart /> },
-  { to: "/projects", label: "Projects", icon: <IoFolder /> },
-  { to: "/tasks", label: "Tasks", icon: <IoFileTrayFull /> },
+  {
+    to: "/",
+    label: "Dashboard",
+    Filled: IoBarChart,
+    Outline: IoBarChartOutline,
+  },
+  {
+    to: "/projects",
+    label: "Projects",
+    Filled: IoFolder,
+    Outline: IoFolderOutline,
+  },
+  {
+    to: "/tasks",
+    label: "Tasks",
+    Filled: IoFileTrayFull,
+    Outline: IoFileTrayFullOutline,
+  },
+  { to: "/team", label: "Team", Filled: IoPeople, Outline: IoPeopleOutline },
+  {
+    to: "/settings",
+    label: "Settings",
+    Filled: IoSettings,
+    Outline: IoSettingsOutline,
+  },
 ];
 
-const iconCss = `group relative flex items-center justify-center h-12 w-12 md:h-14 md:w-14 rounded-2xl transition-all active:scale-90 ${textMuted} hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white`;
+const activeCss = "bg-blue-600 text-white shadow-md";
+const baseCss =
+  "group relative flex items-center justify-center h-10 w-10 rounded-xl text-xl transition-all active:scale-90";
 
-const activeCss =
-  "bg-blue-600 text-white shadow-md hover:bg-blue-600 hover:text-white dark:text-white dark:hover:bg-blue-600";
+const inactiveCss =
+  "text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white";
 
 const labelCss = `hidden md:block absolute left-full ml-4 z-10 -translate-x-12 opacity-0 pointer-events-none whitespace-nowrap rounded-xl p-3 text-sm shadow-md transition-all group-hover:opacity-100 group-hover:translate-x-0 ${surface} ${textMain}`;
 
-const linkClass = ({ isActive }) => `${iconCss} ${isActive ? activeCss : ""}`;
-
+const linkClass = ({ isActive }) =>
+  `${baseCss} ${isActive ? activeCss : inactiveCss}`;
 export default function MainLayout() {
   const { theme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
@@ -67,11 +100,14 @@ export default function MainLayout() {
             </p>
           </div>
 
-          <img
-            src={user?.avatar}
-            alt={user?.name}
-            className="h-9 w-9 rounded-full object-cover ring-2 ring-slate-200 dark:ring-slate-700"
-          />
+          {/* avatar opens Settings (profile) */}
+          <Link to="/settings" aria-label="Open settings">
+            <Avatar
+              src={user?.avatar}
+              name={user?.name}
+              className="h-9 w-9 text-xs ring-2 ring-slate-200 dark:ring-slate-700"
+            />
+          </Link>
 
           <button
             type="button"
@@ -87,19 +123,22 @@ export default function MainLayout() {
       <div className="flex-1 min-h-0 flex flex-col md:flex-row gap-2">
         {/* Sidebar */}
         <aside
-          className={`shrink-0 flex justify-around p-2 rounded-2xl md:w-24 md:flex-col md:justify-start md:items-center md:gap-6 md:py-6 md:text-2xl ${surface}`}
+          className={`relative z-20 shrink-0 flex justify-around p-2 rounded-2xl md:w-16 md:flex-col md:justify-start md:items-center md:gap-3 md:py-4 ${surface}`}
         >
-          {links.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.to === "/"}
-              className={linkClass}
-            >
-              {link.icon}
-              <span className={labelCss}>{link.label}</span>
-            </NavLink>
-          ))}
+          {links.map((link) => {
+            const Icon = theme === "dark" ? link.Filled : link.Outline;
+            return (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={link.to === "/"}
+                className={linkClass}
+              >
+                <Icon />
+                <span className={labelCss}>{link.label}</span>
+              </NavLink>
+            );
+          })}
         </aside>
 
         {/* Page content */}

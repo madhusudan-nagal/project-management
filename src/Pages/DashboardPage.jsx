@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import {
   IoFolder,
   IoClipboard,
@@ -10,13 +9,30 @@ import {
   IoPieChart,
   IoFlash,
   IoAdd,
+  IoPencil,
+  IoSwapHorizontal,
+  IoTrashOutline,
 } from "react-icons/io5";
+import { useSelector } from "react-redux";
 import StatCard from "../components/StatCard";
 import Panel, { ViewAll } from "../components/Panel";
-import DoughnutChart from "../components/charts/DoughnutChart";
-import BarChart from "../components/charts/BarChart";
+import DoughnutChart from "../components/chart/DoughnutChart";
+import BarChart from "../components/chart/BarChart";
+import PageMessage from "../components/PageMessage";
+import { useAppData } from "../hooks/useAppData";
+import { useAuth } from "../hooks/useAuth";
 import { dueLabel, timeAgo, todayString } from "../utils/dataHelpers";
-import { getData } from "../utils/api";
+import { selectProjects } from "../store/projectSlice";
+import { selectTasks } from "../store/taskSlice";
+import { selectActivity } from "../store/activitySlice";
+
+// icon + colour for each kind of activity
+const ACTIVITY_STYLE = {
+  create: { icon: <IoAdd />, css: "bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300" },
+  update: { icon: <IoPencil />, css: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" },
+  status: { icon: <IoSwapHorizontal />, css: "bg-green-100 text-green-600 dark:bg-green-500/15 dark:text-green-300" },
+  delete: { icon: <IoTrashOutline />, css: "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-300" },
+};
 
 // badge colours for due dates
 const BADGE_TONES = {
@@ -25,13 +41,13 @@ const BADGE_TONES = {
 };
 
 export default function DashboardPage() {
-  const [tasks, setTasks] = useState([]);
-  const [projects, setProjects] = useState([]);
+  const { loading, failed } = useAppData();
+  const { user } = useAuth();
 
-  useEffect(() => {
-    getData("tasks").then(setTasks);
-    getData("projects").then(setProjects);
-  }, []);
+  // everything on this page is calculated from Redux data
+  const projects = useSelector(selectProjects);
+  const tasks = useSelector(selectTasks);
+  const activity = useSelector(selectActivity);
 
   const today = todayString();
 
@@ -62,27 +78,14 @@ export default function DashboardPage() {
     };
   });
 
-  // ---------- TEMP until login: soonest pending tasks stand in for "My Tasks" ----------
-  const myTasks = pendingTasks.slice(0, 5);
+  // ---------- My Tasks: pending tasks assigned to the logged-in user ----------
+  const myTasks = pendingTasks.filter((t) => t.assignedUserId === user?.id);
 
-  // ---------- TEMP until the activity slice: latest created items ----------
-  const recentActivities = [
-    ...tasks.map((t) => ({
-      id: t.id,
-      text: `Task "${t.title}" created`,
-      date: t.createdAt,
-      kind: "task",
-    })),
-    ...projects.map((p) => ({
-      id: p.id,
-      text: `New project "${p.name}" created`,
-      date: p.createdAt,
-      kind: "project",
-    })),
-  ]
-    .filter((a) => a.date)
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 6);
+  // ---------- Recent activity: the latest entries from the activity slice ----------
+  const recentActivities = activity.slice(0, 8);
+
+  if (loading) return <PageMessage>Loading dashboard...</PageMessage>;
+  if (failed) return <PageMessage error>Could not load data. Please refresh the page.</PageMessage>;
 
   return (
     <div className="flex flex-col gap-4 lg:h-full lg:min-h-0">
@@ -192,34 +195,31 @@ export default function DashboardPage() {
         >
           {recentActivities.length === 0 ? (
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              No recent activity
+              No activity yet. Changes to projects, tasks and the team will show up here.
             </p>
           ) : (
             <ul className="flex-1 min-h-0 overflow-auto space-y-3 pr-1">
-              {recentActivities.map((a) => (
-                <li key={a.id} className="flex items-center gap-3 text-sm">
-                  <span
-                    className={`grid place-items-center h-7 w-7 shrink-0 rounded-full ${
-                      a.kind === "project"
-                        ? "bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300"
-                        : "bg-green-100 text-green-600 dark:bg-green-500/15 dark:text-green-300"
-                    }`}
-                  >
-                    {a.kind === "project" ? <IoAdd /> : <IoCheckmarkCircle />}
-                  </span>
-                  <span className="flex-1 truncate">{a.text}</span>
-                  <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
-                    {timeAgo(a.date)}
-                  </span>
-                </li>
-              ))}
+              {recentActivities.map((a) => {
+                const style = ACTIVITY_STYLE[a.type] || ACTIVITY_STYLE.update;
+                return (
+                  <li key={a.id} className="flex items-center gap-3 text-sm">
+                    <span className={`grid place-items-center h-7 w-7 shrink-0 rounded-full ${style.css}`}>
+                      {style.icon}
+                    </span>
+                    <span className="flex-1 truncate">{a.message}</span>
+                    <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
+                      {timeAgo(a.createdAt)}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Panel>
 
         {/* My tasks */}
         <Panel
-          title="My Tasks"
+          title={`My Tasks (${myTasks.length})`}
           icon={<IoCheckmarkCircle className="text-green-600" />}
           action={<ViewAll to="/tasks" />}
         >

@@ -7,7 +7,8 @@
     "startDate": "2026-11-01",
     "dueDate": "2026-12-15",
     "assignedUserIds": ["U001", "U002", "U003"],
-    "createdAt": "2026-10-25"
+    "createdAt": "2026-10-25",
+    "priority": "High"
   },
   {
     "id": "P002",
@@ -17,7 +18,8 @@
     "startDate": "2026-10-15",
     "dueDate": "2027-01-20",
     "assignedUserIds": ["U002", "U004"],
-    "createdAt": "2026-10-10"
+    "createdAt": "2026-10-10",
+    "priority": "High"
   },
   {
     "id": "P003",
@@ -27,7 +29,8 @@
     "startDate": "2026-09-01",
     "dueDate": "2026-10-31",
     "assignedUserIds": ["U001", "U005"],
-    "createdAt": "2026-08-25"
+    "createdAt": "2026-08-25",
+    "priority": "Medium"
   },
   {
     "id": "P004",
@@ -37,7 +40,8 @@
     "startDate": "2026-11-10",
     "dueDate": "2027-02-28",
     "assignedUserIds": ["U003", "U004"],
-    "createdAt": "2026-11-05"
+    "createdAt": "2026-11-05",
+    "priority": "Medium"
   },
   {
     "id": "P005",
@@ -47,6 +51,7 @@
     "startDate": "2026-11-15",
     "dueDate": "2027-01-10",
     "assignedUserIds": ["U001", "U002", "U003"],
-    "createdAt": "2026-11-12"
+    "createdAt": "2026-11-12",
+    "priority": "Medium"
   }
 ]
