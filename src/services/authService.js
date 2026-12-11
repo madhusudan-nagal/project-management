@@ -7,7 +7,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // check the email and password; return the user's id (never the password)
 export async function login(email, password) {
-  await wait(1000); // pretend to talk to a server
+  await wait(1000); // adding this to simulate a real server like request
 
   const user = users.find(
     (u) =>

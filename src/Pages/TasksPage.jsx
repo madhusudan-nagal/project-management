@@ -49,28 +49,25 @@ export default function TasksPage() {
   const { defaultTaskView } = useSelector(selectPreferences);
 
   // ----- local UI state -----
-  const [view, setView] = useState(defaultTaskView); // starts with the Settings choice
-  const [searchInput, setSearchInput] = useState(""); // what the user is typing
-  const [search, setSearch] = useState(""); // the debounced value used for filtering
+  const [view, setView] = useState(defaultTaskView); 
+  const [searchInput, setSearchInput] = useState(""); 
+  const [search, setSearch] = useState("");
   const [projectFilter, setProjectFilter] = useState("");
   const [memberFilter, setMemberFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("");
   const [sortBy, setSortBy] = useState("");
 
-  // popups store task IDS, so they always show the latest task from Redux
-  const [formTaskId, setFormTaskId] = useState(null); // "new" | id | null
+  const [formTaskId, setFormTaskId] = useState(null); 
   const [viewTaskId, setViewTaskId] = useState(null);
   const [deleteTaskId, setDeleteTaskId] = useState(null);
 
-  // ----- debounced search: filter 300ms after the user STOPS typing -----
-  const timerRef = useRef(null); // keeps the timeout id between renders
+  const timerRef = useRef(null); 
   useEffect(() => {
     timerRef.current = setTimeout(() => setSearch(searchInput), 300);
-    return () => clearTimeout(timerRef.current); // cancel if they type again
+    return () => clearTimeout(timerRef.current); 
   }, [searchInput]);
 
-  // ----- id → name lookups (rebuilt only when projects/team change) -----
   const projectNames = useMemo(
     () => Object.fromEntries(projects.map((p) => [p.id, p.name])),
     [projects],
@@ -82,7 +79,6 @@ export default function TasksPage() {
   const getProjectName = useCallback((id) => projectNames[id] || "Unknown project", [projectNames]);
   const getMemberName = useCallback((id) => memberNames[id] || "Unassigned", [memberNames]);
 
-  // ----- filter + sort (recalculated only when tasks or a filter change) -----
   const visibleTasks = useMemo(() => {
     const list = tasks.filter(
       (t) =>
@@ -178,6 +174,7 @@ export default function TasksPage() {
       key: "dueDate",
       title: "Due date",
       width: "13%",
+
       // overdue dates in red
       render: (row) => (
         <span className={row.status !== "Completed" && row.dueDate < today ? "text-red-600 dark:text-red-400 font-medium" : ""}>
@@ -234,7 +231,7 @@ export default function TasksPage() {
         </span>
       </div>
 
-      {/* ----- Kanban OR Table ----- */}
+      {/* --- Kanban OR Table ----- */}
       {view === "kanban" ? (
         <KanbanBoard
           tasks={visibleTasks}
@@ -251,7 +248,7 @@ export default function TasksPage() {
         <Table data={tableRows} columns={columns} onEdit={openEdit} onDelete={askDelete} />
       )}
 
-      {/* ----- Popups ----- */}
+      {/* --- Popups ----- */}
       {formTaskId && (
         <TaskForm
           task={editTask}

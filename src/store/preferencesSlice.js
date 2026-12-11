@@ -17,7 +17,7 @@ const preferencesSlice = createSlice({
     setDefaultTaskView: (state, action) => {
       state.defaultTaskView = action.payload;
     },
-    toggleNotification: (state, action) => {
+    toggleNotification: (state, action) => {  
       const key = action.payload;
       state.notifications[key] = !state.notifications[key];
     },

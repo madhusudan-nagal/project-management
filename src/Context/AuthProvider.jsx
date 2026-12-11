@@ -20,7 +20,7 @@ export default function AuthProvider({ children }) {
   const team = useSelector(selectTeam);
   const [session, setSession] = useState(getSavedSession);
 
-  // load the team so the profile is the latest one (e.g. after editing it in Settings)
+
   useEffect(() => {
     if (session) dispatch(fetchTeam());
   }, [session, dispatch]);

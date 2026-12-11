@@ -21,7 +21,7 @@ export default function LoginPage() {
   }, []);
 
   // already logged in? go straight to the dashboard
-  if (user) return <Navigate to="/" replace />;
+  if (user) return    ;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
